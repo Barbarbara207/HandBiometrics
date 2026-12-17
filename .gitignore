@@ -11,3 +11,5 @@ data/hands/
 models/*.task
 
 output/
+
+sample_selector.py
