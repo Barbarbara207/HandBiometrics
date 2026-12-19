@@ -554,7 +554,7 @@ def _outside_ids(mask, points, image_shape):
                 unverifiable.append(tip_id)
                 tip_margins[tip_id] = None
                 x, y = np.rint(tip).astype(int)
-                if tolerant[y, x] == 0:
+                if not (0 <= x < w and 0 <= y < h and tolerant[y, x] != 0):
                     outside.append(tip_id)
                 continue
             m = float(cv2.pointPolygonTest(hull, (float(tip[0]), float(tip[1])), True))
@@ -896,6 +896,7 @@ def process_image(image_path, aspect, landmarker):
     stats["silhouette_inside"] = qc["mask_inside"]
     stats["silhouette_outside"] = qc["mask_outside"]
     stats["geometry_ok"] = qc["geometry_ok"]
+    stats["plausibility_score"] = qc.get("plausibility_score")
     stats["landmark_qc"] = qc["landmark_qc"]
     stats["qc_reason"] = qc["qc_reason"]
     stats["geometry_penalties"] = qc.get("geometry_penalties")
@@ -918,7 +919,11 @@ def process_image(image_path, aspect, landmarker):
     try:
         stats["mask_preview_reason"] = save_mask_diagnostic(
             image, image_path, aspect, preview_points)
-        stats["mask_preview_status"] = "saved"
+
+        stats["mask_preview_status"] = (
+            "saved" if stats["mask_preview_reason"] == "valid"
+            else "unavailable"
+        )
     except (cv2.error, OSError) as error:
         stats["mask_preview_status"] = "write_error"
         stats["mask_preview_reason"] = str(error)
