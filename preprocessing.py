@@ -357,7 +357,7 @@ def detect_once(resized, angle, rotation, landmarker, orig_w, orig_h):
     points[:, 0] *= orig_w / resized_w
     points[:, 1] *= orig_h / resized_h
 
-    # confidence score di MediaPipe usato solo come spareggio tra candidati
+    # confidence score di MediaPipe usato come spareggio tra candidati (NON usato atm)
     conf = result.handedness[0][0].score if result.handedness else 0.0
     return points.astype(np.float32), float(conf)
 
@@ -520,9 +520,10 @@ def _finger_hull(mask, points, finger, palm_w):
 
 def _outside_ids(mask, points, image_shape):
     """
-    Restituisce (id fuori dalla mano, n. landmark controllati, margini punte).
-    Il margine di una punta è la distanza con segno in px dal contorno del suo
-    dito: positivo = dentro, negativo = fuori, None = dito non verificabile.
+    Restituisce gli ID dei landmark esterni alla regione
+    della mano, il numero di landmark controllati,
+    le distanze con segno delle punte dal rispettivo
+    inviluppo convesso e gli ID delle punte non verificabili.
     """
     h, w = image_shape[:2]
     palm_w = float(np.linalg.norm(points[17] - points[5]))
@@ -606,7 +607,9 @@ def severe_landmark_error(points, image_shape):
 
 def classify_candidate(points, image_shape, mask):
     """
-    Restituisce (ok/review/rejected, info) nel CSV dei risultati.
+    Classifica il candidato come ok, review o rejected.
+    Restituisce lo stato e le informazioni diagnostiche
+    relative ai controlli di qualità.
     """
     severe = severe_landmark_error(points, image_shape)
     if severe:
